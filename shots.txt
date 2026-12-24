@@ -1,0 +1,349 @@
+Microsoft Windows Server 2025 Datacenter
+python before: False False
+--- setup
+
+  Linkfolio setup
+
+  Linkfolio needs Python, which is free. Installing it now from Microsoft's winget.
+  If you are asked to agree to terms, type Y and press Enter.
+
+
+   - 
+                                                                                                                        
+
+  ███████▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒  1024 KB / 4.11 MB
+  ██████████████▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒  2.00 MB / 4.11 MB
+  █████████████████████▒▒▒▒▒▒▒▒▒  3.00 MB / 4.11 MB
+  █████████████████████████████▒  4.00 MB / 4.11 MB
+  ██████████████████████████████  4.11 MB / 4.11 MB
+                                                                                                                        
+
+  ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒  0%
+  ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒  0%
+  ▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒▒  1%
+  ████████████████████▒▒▒▒▒▒▒▒▒▒  67%
+  ███████████████████████▒▒▒▒▒▒▒  77%
+  █████████████████████████▒▒▒▒▒  85%
+  ███████████████████████████▒▒▒  93%
+  ███████████████████████████▒▒▒  93%
+  ██████████████████████████████  100%
+                                                                                                                        
+
+   - 
+                                                                                                                        
+Found Python 3.12 [Python.Python.3.12] Version 3.12.10
+This application is licensed to you by its owner.
+Microsoft is not responsible for, nor does it grant any licenses to, third-party packages.
+Downloading https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe
+
+   - 
+   \ 
+                                                                                                                        
+
+  ██████████████████████████████  25.7 MB / 25.7 MB
+Successfully verified installer hash
+Starting package install...
+
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+   | 
+   / 
+   - 
+   \ 
+                                                                                                                        
+Successfully installed
+  1 of 3  Copying the app
+  2 of 3  Downloading what it needs. This takes a minute or two
+  3 of 3  Adding it to your desktop and Start menu
+
+  Done. Linkfolio is on your desktop. You can delete this setup folder now.
+exit 0
+--- setup again, normal way
+
+  Linkfolio setup
+
+  1 of 3  Copying the app
+  2 of 3  Downloading what it needs. This takes a minute or two
+  3 of 3  Adding it to your desktop and Start menu
+
+  Done. Linkfolio is on your desktop. You can delete this setup folder now.
+exit 0
+installed: True desktop: True start: True
+server up after 0.8739997s
+windows:
+1192 'Linkfolio' 131800
+6604 '' 0
+log:
+12 programs loaded
+ready on 47821
+state: {"auto":true,"cap":2500,"checked":0,"demo":false,"due":9,"estimate":99,"keywords":12,"left":2500,"min_kw":2,"pool_left":2500,"ready":false,"scan":null,"starred":9,"starred_new":9,"theme":"light","unseen":0,"used":0}
+icons: 12
+ping: {"Windows":"ok"}
+autostart on: True reg: "C:\Users\runneradmin\AppData\Local\Programs\Linkfolio\env\Scripts\pythonw.exe" "C:\Users\runneradmin\AppData\Local\Programs\Linkfolio\app\main.py" --background
+badkey: 
+{
+  "error": "Serper did not accept this key. It has 10 characters and ends in y123. Copy it again from the API key page on serper.dev."
+}
+add: {"keywords":1,"new":1,"update":0}
+csv: {"name":"Linkfolio links 2026-12-24.csv"} backup: {"name":"Linkfolio backup 2026-12-24.db"}
+Linkfolio backup 2026-12-24.db
+Linkfolio links 2026-12-24.csv
+True
+after close:
+1192 '' 0
+6604 '' 0
+still answering: 13
+after opening the exe again:
+1192 'Linkfolio' 131800
+6604 '' 0
+processes: 2
+background:
+8032 '' 0
+8376 '' 0
+state: 13
+demo scan: {"id":1,"note":""}
+demo state: {"done":12,"failed":0,"finished":1798122842.8711424,"id":1,"note":"","provider":"demo","started":1798122842.44682,"state":"done","total":12,"trigger":"manual"}
+write: 9
+log:
+12 programs loaded
+ready on 47821
+ready on 47821
+
+  Linkfolio is removed. Your data is still in C:\Users\runneradmin\AppData\Local\Linkfolio
+after uninstall: app False False shortcut False data True
