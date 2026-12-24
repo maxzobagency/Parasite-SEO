@@ -80,6 +80,12 @@ def save():
         finally:
             os.remove(tmp)
 
+def needs_setup(password):
+    """On Render nothing opens until the password and the database link are in, so no data can leak or get lost."""
+    if not os.environ.get("RENDER"):
+        return []
+    return [k for k, ok in (("APP_PASSWORD", password), ("RENDER_DB_URL", ON)) if not ok]
+
 def days_left():
     return max(0, round(FREE_DAYS - (time.time() - started) / 86400)) if FREE_DAYS and started else None
 

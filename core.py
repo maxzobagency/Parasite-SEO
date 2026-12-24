@@ -287,9 +287,9 @@ class Scan:
             c.execute("UPDATE scans SET done=? WHERE id=?", (self.done, self.id))
 
     def next_gap(self, c, kw, prev, snap, seen, now):
-        """Smart schedule. Search volume is not used, a keyword that shows 0 can still sell.
+        """Smart schedule, see also every(). Search volume is not used, a keyword that shows 0 can still sell.
         Results that keep changing: 3 days. Calm: 7. Frozen: 14, then 30 when nobody can post there.
-        Never slower than 3 days for keywords you marked as sellers, or 7 when 3+ sites you can post on already rank."""
+        Never slower than 3 days for priority keywords, or 7 when 3+ sites you can post on already rank."""
         old = kw.get("gap") or 3
         if kw.get("star"):
             return 3
@@ -356,11 +356,19 @@ def classify_unknown(s, limit=60):
             with db() as c:
                 c.execute("UPDATE sites SET kind=?,how=?,link=?,probed=? WHERE site=? AND source='auto'", (k, how, link, time.time(), futs[f]))
 
+SLOWER = {3: 7, 7: 14, 14: 30, 30: 30}
+def every(k, has_star):
+    """Days between checks. Once some keywords are marked as priority, the others step back one level so priority gets the searches."""
+    if k["freq"] != "smart":
+        return FREQ[k["freq"]]
+    return 3 if k["star"] else SLOWER.get(k["gap"], 7) if has_star else k["gap"]
+
 def due_keywords(s, only_6h=False):
     tzinfo, now = tz(s), time.time()
     d0 = datetime.now(tzinfo).date()
     out = []
     with db() as c:
+        has_star = c.execute("SELECT 1 FROM keywords WHERE star=1 LIMIT 1").fetchone()
         for r in c.execute("SELECT * FROM keywords ORDER BY COALESCE(last_scan,0), id"):
             if r["freq"] == "manual" or (only_6h and r["freq"] != "6h"):
                 continue
@@ -372,11 +380,11 @@ def due_keywords(s, only_6h=False):
                 if now - r["last_scan"] >= 6 * 3600 - 300:
                     out.append(dict(r))
             else:
-                gap = (3 if r["star"] else r["gap"]) if r["freq"] == "smart" else FREQ[r["freq"]]
+                gap = every(r, has_star)
                 days = (d0 - datetime.fromtimestamp(r["last_scan"], tzinfo).date()).days
                 if days >= gap:
                     out.append(dict(r, late=days / gap))
-    out.sort(key=lambda k: (k["last_scan"] is not None, -k["star"], -k.get("late", 9), k["gap"]))     # never checked first, then sellers, then most overdue
+    out.sort(key=lambda k: (k["last_scan"] is not None, -k["star"], -k.get("late", 9), k["gap"]))     # never checked first, then priority, then most overdue
     return out
 
 def configured(s):
@@ -452,7 +460,7 @@ def latest_results(c):
         JOIN keywords k ON k.id=s.keyword_id WHERE s.id IN (SELECT MAX(id) FROM snapshots GROUP BY keyword_id) ORDER BY r.pos""").fetchall()
 
 def score(kind, n_kw, avg_pos, first_seen):
-    """How widely it ranks (40) + how high (25) + how easy to get in (25) + is it new (10)."""
+    """How widely it ranks (40, a priority keyword counts twice) + how high (25) + how easy to get in (25) + is it new (10)."""
     reach = min(40, 12 + 7 * (n_kw - 1)) if n_kw else 0
     return max(1, round(reach + 25 * (10 - avg_pos) / 9 + EASE.get(kind, 0) + (10 if time.time() - first_seen < 7 * 86400 else 0)))
 
@@ -474,9 +482,9 @@ def sites_view():
         out.append(dict(site=site, name=site_name(site), kind=m["kind"], how=m["how"], rule=m["rule"], link=m["link"], status=m["status"],
             source=m["source"], flagged=m["flagged"], first_seen=m["first_seen"], last_seen=m["last_seen"], baseline=m["baseline"], first_scan=m["first_scan"],
             own=own, live=bool(rs), n_kw=len(best), best=min((r["pos"] for r in best.values()), default=None), avg=round(avg, 1),
-            score=score(m["kind"], len(best), avg, 0 if m["baseline"] else m["first_seen"]) if best and m["kind"] in EASE and not own else 0,
+            score=score(m["kind"], len(best) + sum(1 for r in best.values() if r["star"]), avg, 0 if m["baseline"] else m["first_seen"]) if best and m["kind"] in EASE and not own else 0,
             sellers=len({r["keyword_id"] for r in rs if r["star"]}), products=sorted({r["product_id"] for r in best.values() if r["product_id"]}),
-            pages=[dict(keyword=r["keyword"], keyword_id=r["keyword_id"], gl=r["gl"], pos=r["pos"], url=r["url"], title=r["title"], mine=is_mine(r["url"], mine)) for r in rs]))
+            pages=[dict(star=r["star"], keyword=r["keyword"], keyword_id=r["keyword_id"], gl=r["gl"], pos=r["pos"], url=r["url"], title=r["title"], mine=is_mine(r["url"], mine)) for r in rs]))
     out.sort(key=lambda x: (-x["score"], -x["n_kw"], x["site"]))
     return out
 
@@ -493,13 +501,14 @@ def keywords_view():
         kinds = {r["site"]: r["kind"] for r in c.execute("SELECT site,kind FROM sites")}
         kws = [dict(r) for r in c.execute("""SELECT k.*, p.name product FROM keywords k LEFT JOIN products p ON p.id=k.product_id
                                             ORDER BY p.name IS NULL, p.name COLLATE NOCASE, k.keyword""")]
-    rails = defaultdict(list)
+    has_star, rails = any(k["star"] for k in kws), defaultdict(list)
     for r in rows:
         rails[r["keyword_id"]].append(dict(pos=r["pos"], site=r["site"], name=site_name(r["site"]), kind="mine" if is_mine(r["url"], mine) else kinds.get(r["site"], "unknown")))
     for k in kws:
         k["rail"] = rails.get(k["id"], [])
         k["openings"] = len({x["site"] for x in k["rail"] if x["kind"] in ("open", "likely", "submit", "community")})
         k["mine"] = min((x["pos"] for x in k["rail"] if x["kind"] == "mine"), default=None)
+        k["every"] = every(k, has_star)
         k["chance"] = chance(k["rail"], k["openings"])
     return kws
 
@@ -520,10 +529,10 @@ def keyword_detail(kid):
 def estimate(s=None):
     s = s or cfg()
     with db() as c:
-        rows = c.execute("SELECT freq, gap, checks>1 known, COUNT(*) n FROM keywords GROUP BY freq, gap, known").fetchall()
-    month = 0
+        rows = c.execute("SELECT freq, gap, star, checks>1 known, COUNT(*) n FROM keywords GROUP BY freq, gap, star, known").fetchall()
+    month, has_star = 0, any(r["star"] for r in rows)
     for r in rows:
-        days = (r["gap"] if r["known"] else 5) if r["freq"] == "smart" else FREQ[r["freq"]]      # 5 until we know how it behaves
+        days = every(r, has_star) if r["freq"] != "smart" or r["star"] or r["known"] else 10 if has_star else 5      # a guess until we know how it behaves
         month += r["n"] * 30 / days if days else 0
     month = min(month, int(s["month_cap"]))
     return dict(searches=round(month), usd=round(month / 1000 * P.PRICE[s["provider"]], 2))
@@ -578,7 +587,7 @@ def add_keywords(prods, kws, gl, hl, freq):
 
 def load_seed(folder):
     """Adds the prepared list in keywords.enc once. The file is encrypted, SEED_KEY opens it.
-    A changed list is read again. Keywords you deleted come back only then. Lines: frequency|product|keyword"""
+    A changed list is read again. Keywords you deleted come back only then. Lines: frequency|product|keyword, with a * after the frequency for priority"""
     path, key = os.path.join(folder, "keywords.enc"), os.environ.get("SEED_KEY", "").strip()
     if DEMO or not key or not os.path.exists(path):
         return 0
@@ -597,7 +606,9 @@ def load_seed(folder):
         ids = {r["name"].lower(): r["id"] for r in c.execute("SELECT id,name FROM products")}
         n = 0
         for f, p, k in rows:
-            n += c.execute("INSERT OR IGNORE INTO keywords(product_id,keyword,gl,hl,freq) VALUES(?,?,'us','en',?)", (ids[p.lower()], k, f if f in FREQ else "smart")).rowcount
+            n += c.execute("INSERT OR IGNORE INTO keywords(product_id,keyword,gl,hl,freq,star) VALUES(?,?,'us','en',?,?)", (ids[p.lower()], k, f.strip("*") if f.strip("*") in FREQ else "smart", int(f.endswith("*")))).rowcount
+            if f.endswith("*"):
+                c.execute("UPDATE keywords SET star=1 WHERE keyword=?", (k,))
         c.execute("INSERT INTO settings VALUES('seed',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (mark,))
     store.touch()
     print(f"{n} keywords added from the prepared list", flush=True)
@@ -605,9 +616,10 @@ def load_seed(folder):
 
 # ------------------------------------------------------------------ pings
 def _line(i, x):
-    top = min(x["pages"], key=lambda p: p["pos"])
+    top = min(x["pages"], key=lambda p: (-p["star"], p["pos"]))
+    star = " (priority)" if top["star"] else ""
     more = f" (+{x['n_kw'] - 1} more keywords)" if x["n_kw"] > 1 else ""
-    return f"{i}. {x['name']} - {KIND_LABEL[x['kind']]}\n   #{top['pos']} for \"{top['keyword']}\"{more}\n   {top['url']}"
+    return f"{i}. {x['name']} - {KIND_LABEL[x['kind']]}\n   #{top['pos']} for \"{top['keyword']}\"{star}{more}\n   {top['url']}"
 
 def report(sc):
     s, now, need = sc.s, time.time(), int(sc.s["min_kw"])
@@ -619,6 +631,7 @@ def report(sc):
     with db() as c:
         for x in new:
             c.execute("UPDATE sites SET flagged=?, flag_scan=?, baseline=? WHERE site=?", (now, sc.id, int(x["site"] in start), x["site"]))
+    new.sort(key=lambda x: (-x["sellers"], -x["score"]))
     can, other = [x for x in new if x["kind"] in CAN_POST], [x for x in new if x["kind"] not in CAN_POST]
     if s["ping_sites"] == "can_post":
         other = []
@@ -633,7 +646,7 @@ def report(sc):
         if total > n:
             parts.append(f"...and {total - n} more in the tool")
         what = f"{total} site{'s' if total > 1 else ''}"
-        title = (f"First check done. {what} rank" if sc.first_time else f"{total} new site{'s' if total > 1 else ''} ranking") + f" for {need}+ keywords" + (" or a seller" if any(x["n_kw"] < need for x in can + other) else "")
+        title = (f"First check done. {what} rank" if sc.first_time else f"{total} new site{'s' if total > 1 else ''} ranking") + f" for {need}+ keywords" + (" or a priority keyword" if any(x["n_kw"] < need for x in can + other) else "")
         alert("start" if sc.first_time else "new", title, "\n\n".join(parts), s)
     if sc.first_time:
         return

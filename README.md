@@ -32,7 +32,7 @@ One keyword check is one search. Serper's 2,500 free searches are given once, no
 
 - **Smart schedule (default).** Every keyword starts at a check every 3 days. If new sites keep entering its top 10, it stays there. If little changes it moves to 7 days, then 14, and to 30 when nothing changes and no open site ranks. If 3 or more sites you can post on already rank, it is never checked slower than every 7 days.
 - **Search volume is not used.** Keywords that show 0 searches can still sell.
-- **Sellers.** Mark the keywords that bring sales. They are checked every 3 days, go first, and a new site is flagged even if it ranks for only that one keyword.
+- **Priority.** Mark the keywords you have affiliate links for, or that bring sales. They are checked every 3 days, go first, and a new site is flagged even if it ranks for only that one keyword. As long as you have priority keywords, all others are checked one step slower: 7, 14 or 30 days.
 - **Monthly limit.** The tool never goes over it in any 30 days. If too many keywords are due, the most overdue go first and the rest wait a day or two.
 - **Credits left** is the tool's own count. If you topped up or used the key somewhere else, correct "Credits you have" in Settings.
 - One keyword per product is usually enough to spot new sites. "Coupon code" and "discount code" often show the same sites.

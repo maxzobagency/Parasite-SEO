@@ -11,6 +11,7 @@ core.DEMO = "--demo" in sys.argv
 core.DB = os.path.join(os.environ.get("DATA_DIR", HERE), "demo.db" if core.DEMO else "scout.db")
 HOST, PORT = os.environ.get("HOST", "127.0.0.1"), int(os.environ.get("PORT", "5057"))
 PASSWORD = os.environ.get("APP_PASSWORD", "")
+LOCKED = [] if core.DEMO else store.needs_setup(PASSWORD)
 app = Flask(__name__, static_folder="static")
 app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024
 
@@ -18,6 +19,8 @@ app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024
 def guard():
     if request.path == "/healthz":
         return
+    if LOCKED:
+        return Response("Top 10 Scout is almost ready.\n\nOn Render, open this service, go to Environment and add:\n\n" + "\n".join("  " + {"APP_PASSWORD": "APP_PASSWORD    any long password you choose. You will type it to open this tool.", "RENDER_DB_URL": "RENDER_DB_URL   the Internal Database URL from the page of the database top10-scout-db."}[k] for k in LOCKED) + "\n\nSave, wait a minute, and reload this page.", 503, mimetype="text/plain")
     if PASSWORD:
         a = request.authorization
         if not (a and a.password and hmac.compare_digest(a.password.encode(), PASSWORD.encode())):
@@ -202,13 +205,14 @@ def export():
     return Response("\ufeff" + f.getvalue(), mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=top10-scout.csv"})
 
 if __name__ == "__main__":
-    if HOST not in ("127.0.0.1", "localhost") and not PASSWORD:
+    if HOST not in ("127.0.0.1", "localhost") and not PASSWORD and not LOCKED:
         sys.exit("Set APP_PASSWORD before you open this tool to the internet.")
-    if store.ON and not core.DEMO:
+    if store.ON and not core.DEMO and not LOCKED:
         store.restore(core.DB)
         store.start()
     core.init()
-    core.load_seed(HERE)
+    if not LOCKED:
+        core.load_seed(HERE)
     if core.DEMO:
         with core.db() as c: empty = not c.execute("SELECT 1 FROM keywords").fetchone()
         if empty:
@@ -217,7 +221,7 @@ if __name__ == "__main__":
             for _ in range(2):
                 core.start_scan()
                 while core._lock.locked(): time.sleep(.1)
-    else:
+    elif not LOCKED:
         threading.Thread(target=core.scheduler, daemon=True).start()
     url = f"http://localhost:{PORT}"
     print(f"\n  Top 10 Scout is running at {url}\n  Keep this window open so the daily check can run. Ctrl+C stops it.\n")
