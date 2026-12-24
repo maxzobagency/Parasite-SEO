@@ -17,7 +17,7 @@ DEFAULTS = dict(provider="serper", scan_time="08:10", timezone="Asia/Kolkata", m
                 ping_sites="all", min_kw="2", ping_moves="0", serper_key="", serpapi_key="", dfs_login="", dfs_password="",
                 tg_token="", tg_chat="", webhook="", smtp_host="smtp.gmail.com", smtp_port="465", smtp_user="",
                 smtp_password="", email_to="")
-FREQ = {"smart": 7, "6h": 0.25, "daily": 1, "3days": 3, "weekly": 7, "manual": 0}
+FREQ = {"smart": 7, "6h": 0.25, "daily": 1, "3days": 3, "weekly": 7, "2weeks": 14, "monthly": 30, "manual": 0}
 KIND_LABEL = dict(open="Publish yourself", likely="Looks open", submit="Submit a listing", community="Community",
                   pitch="Pitch or pay", unknown="Not checked", risky="School or gov site", brand="Brand site", closed="No open posting")
 EASE = dict(open=25, likely=18, submit=18, community=12, pitch=8, unknown=5, closed=0, risky=0)
@@ -561,18 +561,31 @@ def add_keywords(prods, kws, gl, hl, freq):
                 c.execute("UPDATE sites SET kind='brand',how='The product''s own site',link='' WHERE site=?", (r["site"],))
     return n
 
-def load_seed(path):
-    """Adds the keywords in keywords.txt once. A changed file is read again, keywords you deleted stay deleted until then."""
-    if DEMO or not os.path.exists(path):
+def load_seed(folder):
+    """Adds the prepared list in keywords.enc once. The file is encrypted, SEED_KEY opens it.
+    A changed list is read again. Keywords you deleted come back only then. Lines: frequency|product|keyword"""
+    path, key = os.path.join(folder, "keywords.enc"), os.environ.get("SEED_KEY", "").strip()
+    if DEMO or not key or not os.path.exists(path):
         return 0
-    text = open(path, encoding="utf-8").read()
-    mark = hashlib.sha256(text.encode()).hexdigest()
+    raw = open(path, "rb").read()
+    mark = hashlib.sha256(raw).hexdigest()
     if cfg().get("seed") == mark:
         return 0
-    lines = [l for l in text.splitlines() if l.strip() and not l.startswith("#")]
-    n = add_keywords(*parse_add("\n".join(l[9:] for l in lines if l.lower().startswith("product: ")), [],
-                                "\n".join(l for l in lines if not l.lower().startswith("product: "))), "us", "en", "smart")
-    set_cfg({"seed": mark})
+    try:
+        from cryptography.fernet import Fernet
+        rows = [l.split("|", 2) for l in Fernet(key).decrypt(raw).decode().splitlines() if l.count("|") >= 2]
+    except Exception as e:
+        print(f"Could not read the prepared keyword list ({type(e).__name__}). Check SEED_KEY", flush=True)
+        return 0
+    with db() as c:
+        c.executemany("INSERT OR IGNORE INTO products(name) VALUES(?)", [(r[1],) for r in rows])
+        ids = {r["name"].lower(): r["id"] for r in c.execute("SELECT id,name FROM products")}
+        n = 0
+        for f, p, k in rows:
+            n += c.execute("INSERT OR IGNORE INTO keywords(product_id,keyword,gl,hl,freq) VALUES(?,?,'us','en',?)", (ids[p.lower()], k, f if f in FREQ else "smart")).rowcount
+        c.execute("INSERT INTO settings VALUES('seed',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (mark,))
+    store.touch()
+    print(f"{n} keywords added from the prepared list", flush=True)
     return n
 
 # ------------------------------------------------------------------ pings

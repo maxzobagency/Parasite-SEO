@@ -10,7 +10,7 @@ services:
     runtime: python
     plan: free
     region: singapore
-    buildCommand: pip install -r requirements.txt "psycopg[binary]>=3.2"
+    buildCommand: pip install -r requirements.txt "psycopg[binary]>=3.2" cryptography
     startCommand: python app.py
     healthCheckPath: /healthz
     envVars:
@@ -26,5 +26,7 @@ services:
           property: connectionString
       - key: APP_PASSWORD        # Render makes a strong one. See it under Environment in the dashboard
         generateValue: true
+      - key: SEED_KEY            # opens the encrypted keyword list
+        sync: false
       - key: MY_SITES
         sync: false

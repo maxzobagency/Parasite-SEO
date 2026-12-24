@@ -206,7 +206,7 @@ if __name__ == "__main__":
         store.restore(core.DB)
         store.start()
     core.init()
-    core.load_seed(os.path.join(HERE, "keywords.txt"))
+    core.load_seed(HERE)
     if core.DEMO:
         with core.db() as c: empty = not c.execute("SELECT 1 FROM keywords").fetchone()
         if empty:

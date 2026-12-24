@@ -2,7 +2,7 @@ const $=(q,r=document)=>r.querySelector(q), $$=(q,r=document)=>[...r.querySelect
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const href=u=>/^https?:\/\//i.test(u)?esc(u):'#';
 const KIND={open:'Publish yourself',likely:'Looks open',submit:'Submit a listing',community:'Community',pitch:'Pitch or pay',unknown:'Not checked',risky:'School or gov site',brand:'Brand site',closed:'No open posting'};
-const FREQ={smart:'Smart (every 3 to 14 days)','6h':'Every 6 hours',daily:'Daily','3days':'Every 3 days',weekly:'Weekly',manual:'Only when I scan'};
+const FREQ={smart:'Smart (every 3 to 14 days)','6h':'Every 6 hours',daily:'Daily','3days':'Every 3 days',weekly:'Weekly','2weeks':'Every 2 weeks',monthly:'Monthly',manual:'Only when I scan'};
 const CC={us:'United States',gb:'United Kingdom',in:'India',au:'Australia',ca:'Canada',de:'Germany',fr:'France',es:'Spain',br:'Brazil',sg:'Singapore',nz:'New Zealand',ae:'UAE'};
 const TABS={sites:'Opportunities',keywords:'Keywords',mine:'My pages',pings:'Pings',settings:'Settings'};
 let st={},tab=location.hash.slice(1) in TABS?location.hash.slice(1):'sites',data=[],openRow=null,sel=new Set(),wasRunning=false,limit=100;
