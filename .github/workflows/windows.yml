@@ -1,0 +1,24 @@
+name: Test the Windows app
+on: { push: { branches: [windows-test] } }
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -yq nsis zstd && python3 build/fake_seed.py /tmp/seed.json.gz && WORK=/tmp/b bash build/build.sh /tmp/seed.json.gz
+      - uses: actions/upload-artifact@v4
+        with: { name: setup, path: /tmp/b/Linkfolio-Setup.exe }
+  windows:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: setup }
+      - run: ./build/smoke.ps1 *>&1 | Tee-Object shots.txt
+        shell: pwsh
+        timeout-minutes: 8
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: result, path: "shots*" }

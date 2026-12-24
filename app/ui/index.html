@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Linkfolio</title><link rel="stylesheet" href="/ui/style.css"></head>
+<body>
+<aside id="side">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#FFCB2E" d="M4 7h24v6a3 3 0 0 0 0 6v6H4v-6a3 3 0 0 0 0-6z"/><path d="M12 12v8h6" fill="none" stroke="#10291F" stroke-width="3"/></svg><span>Linkfolio</span></div>
+  <nav id="nav" aria-label="Sections"></nav>
+  <div id="meter"></div>
+</aside>
+<header id="top">
+  <div class="find"><svg class="i" data-i="search"></svg><input id="find" type="text" role="combobox" aria-expanded="false" aria-controls="hits" autocomplete="off" spellcheck="false" placeholder="Find a program, press Enter to copy your link" aria-label="Find a program and copy your link"><kbd>Ctrl K</kbd><div id="hits" role="listbox" hidden></div></div>
+  <button id="add" class="btn"><svg class="i" data-i="plus"></svg>Add programs</button>
+  <button id="bell" class="ico" aria-label="Pings"><svg class="i" data-i="bell"></svg></button>
+</header>
+<main id="main" tabindex="-1"></main>
+<aside id="panel" aria-label="Details" hidden></aside>
+<dialog id="dlg" aria-labelledby="dlg-t"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/ui/icons.js"></script><script src="/ui/app.js"></script>
+</body></html>
