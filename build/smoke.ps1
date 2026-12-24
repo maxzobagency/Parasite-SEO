@@ -24,6 +24,8 @@ Start-Process $I\Linkfolio.exe; Start-Sleep 7; "after opening the exe again:"; W
 taskkill /F /IM Linkfolio.exe | Out-Null; Start-Sleep 1; rm $D\port
 Start-Process $I\Linkfolio.exe "`"$I\app\main.py`" --background"; Start-Sleep 9; "background:"; Wins; "state: $((Api state).keywords)"; Shot 4-background
 taskkill /F /IM Linkfolio.exe | Out-Null; Start-Sleep 1
-Start-Process $I\Linkfolio.exe "`"$I\app\main.py`" --demo"; Start-Sleep 12; Shot 5-demo
+Start-Process $I\Linkfolio.exe "`"$I\app\main.py`" --demo"; Start-Sleep 10
+$D="$env:LOCALAPPDATA\Linkfolio\sample"; "demo scan: $(Api scan '{"scope":"new"}' | ConvertTo-Json -Compress)"; Start-Sleep 9; "demo state: $((Api state).scan | ConvertTo-Json -Compress)"; "write: $((Api today).write.Count)"
+taskkill /F /IM Linkfolio.exe | Out-Null; Start-Sleep 1; rm $D\port; Start-Process $I\Linkfolio.exe "`"$I\app\main.py`" --demo"; Start-Sleep 11; Shot 5-demo; $D="$env:LOCALAPPDATA\Linkfolio\data"
 "log:"; Get-Content $D\log.txt
 Start-Process $I\Uninstall.exe '/S' -Wait; Start-Sleep 5; "after uninstall: app $(Test-Path $I\Linkfolio.exe) data $(Test-Path $D\linkfolio.db)"

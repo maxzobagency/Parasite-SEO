@@ -45,7 +45,7 @@ def autostart_get():
 
 def autostart_set(on):
     import winreg
-    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN, 0, winreg.KEY_SET_VALUE) as k:
+    with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, RUN, 0, winreg.KEY_SET_VALUE) as k:
         if on:
             winreg.SetValueEx(k, NAME, 0, winreg.REG_SZ, f'"{sys.executable}" "{os.path.join(HERE, "main.py")}" --background')
         else:
@@ -141,7 +141,14 @@ class Shell:
             if WIN and not has_webview2(): raise RuntimeError("WebView2 not found")
             import webview
             webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
-            self.window = webview.create_window("Linkfolio", self.url, width=1360, height=860, min_size=(1000, 640), hidden=hidden, text_select=True, background_color="#EFF3EC")
+            small = False
+            if WIN:                                   # fill small laptop screens
+                import ctypes
+                u = ctypes.windll.user32
+                try: scale = u.GetDpiForSystem() / 96
+                except AttributeError: scale = 1
+                small = u.GetSystemMetrics(0) / scale < 1500 or u.GetSystemMetrics(1) / scale < 900
+            self.window = webview.create_window("Linkfolio", self.url, width=1360, height=860, min_size=(960, 600), maximized=small, hidden=hidden, text_select=True, background_color="#EFF3EC")
             self.window.events.closing += self.closing
             webview.start(private_mode=False, storage_path=os.path.join(DATA, "window"), **({"gui": "edgechromium"} if WIN else {}))
             if self.quitting or self.tray is None: os._exit(0)
