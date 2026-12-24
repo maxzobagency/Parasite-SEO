@@ -52,7 +52,7 @@ def status():
         unseen = c.execute("SELECT COUNT(*) FROM alerts WHERE seen=0").fetchone()[0]
         prods = [dict(r) for r in c.execute("SELECT id,name,link FROM products ORDER BY name COLLATE NOCASE")]
     return jsonify(hosted=store.ON, save_error=store.last_error, db_days=store.days_left(), demo=core.DEMO, scan=dict(last) if last else None, keywords=n, unseen=unseen, products=prods, used=core.used_30(s)[0], left=core.left_30(s), pool=int(s["pool"]), pool_left=core.pool_left(s),
-                   due=len(core.due_keywords(s)), min_kw=int(s["min_kw"]), cap=int(s["month_cap"]), estimate=core.estimate(s), scan_time=s["scan_time"], auto=s["auto"] == "1", ready=configured(s),
+                   due=len(core.due_keywords(s)), min_kw=int(s["min_kw"]), cap=int(s["month_cap"]), estimate=core.estimate(s), scan_time=s["scan_time"], auto=s["auto"] == "1" and os.environ.get("PAUSE_AUTO") != "1", ready=configured(s),
                    channels=bool((s["tg_token"] and s["tg_chat"]) or s["webhook"] or (s["smtp_password"] and s["email_to"])))
 
 @app.get("/api/sites")

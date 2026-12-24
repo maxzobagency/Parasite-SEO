@@ -709,7 +709,7 @@ def deliver(title, body, s):
 def tick(state={}):
     s = cfg()
     expiry_ping(s)
-    if s["auto"] != "1" or not configured(s) or _lock.locked() or time.time() < state.get("wait", 0):
+    if os.environ.get("PAUSE_AUTO") == "1" or s["auto"] != "1" or not configured(s) or _lock.locked() or time.time() < state.get("wait", 0):
         return None
     late = datetime.now(tz(s)).strftime("%H:%M") >= s["scan_time"]
     due = due_keywords(s, only_6h=not late)
