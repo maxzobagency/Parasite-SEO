@@ -1,0 +1,29 @@
+# Free setup on Render. The database expires 30 days after it is made, see README.
+databases:
+  - name: top10-scout-db
+    plan: free
+    region: singapore
+services:
+  - type: web
+    name: top10-scout
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt "psycopg[binary]>=3.2"
+    startCommand: python app.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATA_DIR
+        value: /tmp
+      - key: RENDER_DB_URL
+        fromDatabase:
+          name: top10-scout-db
+          property: connectionString
+      - key: APP_PASSWORD        # Render makes a strong one. See it under Environment in the dashboard
+        generateValue: true
+      - key: MY_SITES
+        sync: false
