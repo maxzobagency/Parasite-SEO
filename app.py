@@ -90,6 +90,8 @@ def bulk():
             c.executemany("DELETE FROM keywords WHERE id=?", ids)
         elif d.get("action") == "freq" and d.get("freq") in core.FREQ:
             c.executemany("UPDATE keywords SET freq=? WHERE id=?", [(d["freq"], i[0]) for i in ids])
+        elif d.get("action") == "star":
+            c.executemany("UPDATE keywords SET star=? WHERE id=?", [(int(bool(d.get("on"))), i[0]) for i in ids])
         else:
             return err("Unknown action")
     return jsonify(ok=True)

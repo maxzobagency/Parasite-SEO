@@ -2,11 +2,11 @@ const $=(q,r=document)=>r.querySelector(q), $$=(q,r=document)=>[...r.querySelect
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const href=u=>/^https?:\/\//i.test(u)?esc(u):'#';
 const KIND={open:'Publish yourself',likely:'Looks open',submit:'Submit a listing',community:'Community',pitch:'Pitch or pay',unknown:'Not checked',risky:'School or gov site',brand:'Brand site',closed:'No open posting'};
-const FREQ={smart:'Smart (every 3 to 14 days)','6h':'Every 6 hours',daily:'Daily','3days':'Every 3 days',weekly:'Weekly','2weeks':'Every 2 weeks',monthly:'Monthly',manual:'Only when I scan'};
+const FREQ={smart:'Smart (every 3 to 30 days)','6h':'Every 6 hours',daily:'Daily','3days':'Every 3 days',weekly:'Weekly','2weeks':'Every 2 weeks',monthly:'Monthly',manual:'Only when I scan'};
 const CC={us:'United States',gb:'United Kingdom',in:'India',au:'Australia',ca:'Canada',de:'Germany',fr:'France',es:'Spain',br:'Brazil',sg:'Singapore',nz:'New Zealand',ae:'UAE'};
 const TABS={sites:'Opportunities',keywords:'Keywords',mine:'My pages',pings:'Pings',settings:'Settings'};
 let st={},tab=location.hash.slice(1) in TABS?location.hash.slice(1):'sites',data=[],openRow=null,sel=new Set(),wasRunning=false,limit=100;
-let f={view:'todo',kind:'',product:'',q:''},kf={q:'',only:'',product:''};
+let f={view:'todo',kind:'',product:'',q:''},kf={q:'',only:'',product:'',sort:''};
 const opts=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${esc(k)}"${k==v?' selected':''}>${esc(l)}</option>`).join('');
 async function api(p,body){
   let r;try{r=await fetch('/api/'+p,body?{method:'POST',headers:{'Content-Type':'application/json','X-Scout':'1'},body:JSON.stringify(body)}:{})}catch{throw Error('The tool is not running. Start it again and reload this page.')}
@@ -65,15 +65,15 @@ function siteRow(x){const o=openRow===x.site;
 /* ---- keywords */
 function rKeys(){
   if(!data.length){$('#main').innerHTML=setup();return}
-  const q=kf.q.toLowerCase(),rows=data.filter(k=>(!q||(k.keyword+(k.product||'')).toLowerCase().includes(q))&&(!kf.product||k.product_id==kf.product)&&(!kf.only||(kf.only==='gap'?k.openings&&!k.mine:kf.only==='mine'?k.mine:k.last_error)));
-  if(kf.only==='gap')rows.sort((a,b)=>b.openings-a.openings);
+  const q=kf.q.toLowerCase(),rows=data.filter(k=>(!q||(k.keyword+(k.product||'')).toLowerCase().includes(q))&&(!kf.product||k.product_id==kf.product)&&(!kf.only||(kf.only==='gap'?k.openings&&!k.mine:kf.only==='mine'?k.mine:kf.only==='star'?k.star:k.last_error)));
+  if(kf.sort==='chance')rows.sort((a,b)=>(b.chance??-1)-(a.chance??-1)||b.star-a.star);if(kf.sort==='star')rows.sort((a,b)=>b.star-a.star||(b.chance??-1)-(a.chance??-1));
   const ids=new Set(data.map(k=>k.id));sel=new Set([...sel].filter(i=>ids.has(i)));
-  $('#main').innerHTML=`<div class="bar"><input type="search" id="kq" placeholder="Search keyword" aria-label="Search keyword" value="${esc(kf.q)}"><select id="ko" style="max-width:none" aria-label="Show">${opts({'':'All keywords',gap:'Open spots, no page of mine',mine:'I am ranking',err:'Failed last time'},kf.only)}</select><select id="kp" aria-label="Product">${prodOpts(kf.product)}</select><span class="sp"></span>
-   ${sel.size?`<b class="sm">${sel.size} selected</b><button data-bulk="scan">Scan these</button><select id="bf" aria-label="Change frequency">${opts({'':'Change frequency',...FREQ},'')}</select><button data-bulk="delete">Delete</button>`:`<span class="mut sm">${rows.length} keywords</span>`}</div>${legend}
-   <table><thead><tr><th><input type="checkbox" id="all" aria-label="Select all shown"></th><th>Keyword</th><th>Google top 10</th><th>Open spots</th><th>You</th><th>Checked</th></tr></thead><tbody>${rows.slice(0,limit).map(k=>`<tr><td><input type="checkbox" data-sel="${k.id}"${sel.has(k.id)?' checked':''} aria-label="Select ${esc(k.keyword)}"></td>
-   <td><button class="link name" data-kw="${k.id}">${esc(k.keyword)}</button><div class="mut sm">${esc(k.product||'No product')}, ${CC[k.gl]||k.gl}</div></td>
+  $('#main').innerHTML=`<div class="bar"><input type="search" id="kq" placeholder="Search keyword" aria-label="Search keyword" value="${esc(kf.q)}"><select id="ko" style="max-width:none" aria-label="Show">${opts({'':'All keywords',gap:'Open spots, no page of mine',mine:'I am ranking',star:'Sellers',err:'Failed last time'},kf.only)}</select><select id="kp" aria-label="Product">${prodOpts(kf.product)}</select><select id="ks" aria-label="Sort">${opts({'':'Sort A to Z',chance:'Best chance first',star:'Sellers first'},kf.sort)}</select><span class="sp"></span>
+   ${sel.size?`<b class="sm">${sel.size} selected</b><button data-bulk="star">Mark as sellers</button><button data-bulk="unstar">Unmark</button><button data-bulk="scan">Scan these</button><select id="bf" aria-label="Change frequency">${opts({'':'Change frequency',...FREQ},'')}</select><button data-bulk="delete">Delete</button>`:`<span class="mut sm">${rows.length} keywords</span>`}</div>${legend}
+   <table><thead><tr><th><input type="checkbox" id="all" aria-label="Select all shown"></th><th>Keyword</th><th>Google top 10</th><th title="How many sites you can post on already rank, and how high">Your chance</th><th>You</th><th>Checked</th></tr></thead><tbody>${rows.slice(0,limit).map(k=>`<tr><td><input type="checkbox" data-sel="${k.id}"${sel.has(k.id)?' checked':''} aria-label="Select ${esc(k.keyword)}"></td>
+   <td><button class="link name" data-kw="${k.id}">${esc(k.keyword)}</button>${k.star?'<span class="new">Seller</span>':''}<div class="mut sm">${esc(k.product||'No product')}, ${CC[k.gl]||k.gl}</div></td>
    <td>${k.rail.length?`<div class="rail">${Array.from({length:10},(_,i)=>{const r=k.rail.find(r=>r.pos===i+1);return r?`<i class="k-${r.kind}" title="#${r.pos} ${esc(r.name)}">${r.pos}</i>`:'<i></i>'}).join('')}</div>`:'<span class="mut sm">Not scanned yet</span>'}</td>
-   <td data-l="Open spots" class="num">${k.openings}</td><td data-l="You" class="num">${k.mine?'#'+k.mine:'<span class="mut">None</span>'}</td><td data-l="Checked" class="sm">${ago(k.last_scan)}<div class="mut">${k.freq==='smart'?(k.checks>1?({3:'Changes often',7:'Changes sometimes',14:'Stable'}[k.gap]+`, every ${k.gap} days`):'Smart, still learning'):FREQ[k.freq]}</div>${k.last_error?`<div class="bad">${esc(k.last_error)}</div>`:''}</td></tr>`).join('')}</tbody></table>${rows.length>limit?`<p style="margin-top:12px"><button data-more>Show more (${rows.length-limit} left)</button></p>`:''}`;
+   <td data-l="Your chance">${k.chance==null?'<span class="mut">Not known</span>':`<b>${k.chance>=65?'High':k.chance>=35?'Medium':'Low'}</b><div class="mut sm">${k.openings} open ${k.openings===1?'spot':'spots'}</div>`}</td><td data-l="You" class="num">${k.mine?'#'+k.mine:'<span class="mut">None</span>'}</td><td data-l="Checked" class="sm">${ago(k.last_scan)}<div class="mut">${k.freq==='smart'?(k.star?'Seller, every 3 days':k.checks>1?({3:'Changes often',7:'Changes sometimes',14:'Stable',30:'Stable, no open sites'}[k.gap]+`, every ${k.gap} days`):'Smart, still learning'):FREQ[k.freq]}</div>${k.last_error?`<div class="bad">${esc(k.last_error)}</div>`:''}</td></tr>`).join('')}</tbody></table>${rows.length>limit?`<p style="margin-top:12px"><button data-more>Show more (${rows.length-limit} left)</button></p>`:''}`;
   $('#main').dataset.ids=JSON.stringify(rows.map(k=>k.id))}
 async function kwDialog(id){const d=await api('keywords/'+id);
   const mv=r=>r.was==null?(d.prev_ts?'<span class="new" style="margin:0">New</span>':''):r.was===r.pos?'<span class="mut">same</span>':`<span class="mut">was #${r.was}</span>`;
@@ -126,12 +126,13 @@ document.addEventListener('click',run(async e=>{const t=e.target.closest('button
   if(d.open){openRow=openRow===d.open?null:d.open;render();return $(`[data-open="${CSS.escape(d.open)}"]`)?.focus()}
   if(d.kw)return kwDialog(d.kw);
   if(d.bulk==='scan'){const ids=[...sel];return confirmBox('Scan selected keywords?',`This uses ${ids.length} searches.`,'Scan now',()=>scan(ids))}
+  if(d.bulk==='star'||d.bulk==='unstar'){await api('keywords/bulk',{action:'star',on:d.bulk==='star',ids:[...sel]});sel.clear();toast('Saved');return load()}
   if(d.bulk==='delete'){const ids=[...sel];return confirmBox(`Delete ${ids.length} keywords?`,'Their saved rankings are deleted too. You cannot undo this.','Delete',async()=>{await api('keywords/bulk',{action:'delete',ids});sel.clear();await refresh();await load()})}
   if(d.delmine){await api('mypages',{delete:d.delmine});return load()}
   if(t.id==='tgf'){await saveSet();const r=await api('telegram-chat',{});toast('Chat found: '+r.chat);return load()}
   if(t.id==='tp'){await saveSet();const r=await api('test-ping',{});toast(Object.entries(r).map(([k,v])=>`${k}: ${v==='ok'?'sent':v}`).join(', '));return load()}}));
 document.addEventListener('change',run(async e=>{const t=e.target,d=t.dataset;
-  if(t.id==='fk'){f.kind=t.value;return render()}if(t.id==='fp'){f.product=t.value;return render()}if(t.id==='ko'){kf.only=t.value;return render()}if(t.id==='kp'){kf.product=t.value;return render()}
+  if(t.id==='fk'){f.kind=t.value;return render()}if(t.id==='fp'){f.product=t.value;return render()}if(t.id==='ko'){kf.only=t.value;return render()}if(t.id==='kp'){kf.product=t.value;return render()}if(t.id==='ks'){kf.sort=t.value;return render()}
   if(d.status!=null){await api('sites/update',{site:d.status,status:t.value});toast('Saved');return load()}
   if(d.kind){await api('sites/update',{site:d.kind,kind:t.value});toast('Saved');return load()}
   if(d.sel){t.checked?sel.add(+d.sel):sel.delete(+d.sel);return render()}

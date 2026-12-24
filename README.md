@@ -30,7 +30,9 @@ It will not start on a public address without `APP_PASSWORD`. Put it behind HTTP
 
 One keyword check is one search. Serper's 2,500 free searches are given once, not every month.
 
-- **Smart schedule (default).** Every keyword starts at a check every 3 days. If new sites keep entering its top 10, it stays there. If little changes it moves to every 7 days, and if nothing changes, to every 14. When results start moving again, it speeds up on its own.
+- **Smart schedule (default).** Every keyword starts at a check every 3 days. If new sites keep entering its top 10, it stays there. If little changes it moves to 7 days, then 14, and to 30 when nothing changes and no open site ranks. If 3 or more sites you can post on already rank, it is never checked slower than every 7 days.
+- **Search volume is not used.** Keywords that show 0 searches can still sell.
+- **Sellers.** Mark the keywords that bring sales. They are checked every 3 days, go first, and a new site is flagged even if it ranks for only that one keyword.
 - **Monthly limit.** The tool never goes over it in any 30 days. If too many keywords are due, the most overdue go first and the rest wait a day or two.
 - **Credits left** is the tool's own count. If you topped up or used the key somewhere else, correct "Credits you have" in Settings.
 - One keyword per product is usually enough to spot new sites. "Coupon code" and "discount code" often show the same sites.
@@ -45,6 +47,10 @@ When it ranks for 2 or more of your keywords for the first time. You can change 
 - A GitHub Action wakes the server every morning so the due checks can run. GitHub pauses such an Action after 60 days without activity in the repo. If that happens, press Enable under Actions.
 - **Render deletes its free database after 30 days.** Before that, make a free database on neon.tech, copy its connection link, and add it as `SAVE_DB_URL` under Environment on Render. The tool moves your data by itself. It pings you about 8 days before.
 - Email pings are blocked on the free plan. Use Telegram, Slack or Discord.
+
+## Your chance
+
+Each keyword gets High, Medium or Low. It counts how many sites you can post on already rank, and how high the best one sits. High means Google already accepts third-party pages there.
 
 ## Site types
 

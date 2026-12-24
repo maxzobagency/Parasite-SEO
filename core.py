@@ -29,7 +29,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS products(id INTEGER PRIMARY KEY, name TEXT UNIQUE COLLATE NOCASE, link TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS keywords(id INTEGER PRIMARY KEY, product_id INTEGER, keyword TEXT COLLATE NOCASE, gl TEXT, hl TEXT,
-  freq TEXT DEFAULT 'smart', last_scan REAL, last_error TEXT, last_try REAL, gap INTEGER DEFAULT 3, checks INTEGER DEFAULT 0, UNIQUE(keyword,gl,hl));
+  freq TEXT DEFAULT 'smart', last_scan REAL, last_error TEXT, last_try REAL, gap INTEGER DEFAULT 3, checks INTEGER DEFAULT 0, star INTEGER DEFAULT 0, UNIQUE(keyword,gl,hl));
 CREATE TABLE IF NOT EXISTS scans(id INTEGER PRIMARY KEY, started REAL, finished REAL, trigger TEXT, provider TEXT, total INTEGER,
   done INTEGER DEFAULT 0, failed INTEGER DEFAULT 0, state TEXT, note TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS snapshots(id INTEGER PRIMARY KEY, scan_id INTEGER, keyword_id INTEGER, ts REAL);
@@ -62,7 +62,7 @@ def init():
         new = not c.execute("SELECT 1 FROM sqlite_master WHERE name='settings'").fetchone()
         c.executescript(SCHEMA)
         have = lambda t: {r["name"] for r in c.execute(f"PRAGMA table_info({t})")}
-        for t, col, d in (("keywords", "last_try", "REAL"), ("keywords", "gap", "INTEGER DEFAULT 3"), ("keywords", "checks", "INTEGER DEFAULT 0"),
+        for t, col, d in (("keywords", "last_try", "REAL"), ("keywords", "gap", "INTEGER DEFAULT 3"), ("keywords", "checks", "INTEGER DEFAULT 0"), ("keywords", "star", "INTEGER DEFAULT 0"),
                           ("sites", "flagged", "REAL"), ("sites", "flag_scan", "INTEGER")):
             if col not in have(t):
                 c.execute(f"ALTER TABLE {t} ADD COLUMN {col} {d}")
@@ -287,8 +287,14 @@ class Scan:
             c.execute("UPDATE scans SET done=? WHERE id=?", (self.done, self.id))
 
     def next_gap(self, c, kw, prev, snap, seen, now):
-        """Smart schedule. Results that keep changing are checked every 3 days, calm ones every 7, frozen ones every 14."""
+        """Smart schedule. Search volume is not used, a keyword that shows 0 can still sell.
+        Results that keep changing: 3 days. Calm: 7. Frozen: 14, then 30 when nobody can post there.
+        Never slower than 3 days for keywords you marked as sellers, or 7 when 3+ sites you can post on already rank."""
         old = kw.get("gap") or 3
+        if kw.get("star"):
+            return 3
+        q = ",".join("?" * len(seen))
+        can = c.execute(f"SELECT COUNT(*) FROM sites WHERE site IN ({q}) AND kind IN ('open','likely','submit','community')", list(seen)).fetchone()[0]
         if not prev or not kw["last_scan"]:
             return 3
         days = (now - kw["last_scan"]) / 86400
@@ -297,7 +303,8 @@ class Scan:
         known = {r["site"] for r in c.execute("""SELECT DISTINCT site FROM results WHERE snapshot_id IN
                  (SELECT id FROM snapshots WHERE keyword_id=? AND id<? ORDER BY id DESC LIMIT 3)""", (kw["id"], snap))}
         per_week = len(seen - known) * 7 / days          # a site that only flickers in and out does not count
-        return 3 if per_week >= 1.9 else 7 if per_week or old < 7 else 14
+        gap = 3 if per_week >= 1.9 else 7 if per_week or old < 7 else 14 if can or old < 14 else 30
+        return min(gap, 7) if can >= 3 else gap
 
     def bad(self, kw, err):
         with self.w, db() as c:
@@ -365,11 +372,11 @@ def due_keywords(s, only_6h=False):
                 if now - r["last_scan"] >= 6 * 3600 - 300:
                     out.append(dict(r))
             else:
-                gap = r["gap"] if r["freq"] == "smart" else FREQ[r["freq"]]
+                gap = (3 if r["star"] else r["gap"]) if r["freq"] == "smart" else FREQ[r["freq"]]
                 days = (d0 - datetime.fromtimestamp(r["last_scan"], tzinfo).date()).days
                 if days >= gap:
                     out.append(dict(r, late=days / gap))
-    out.sort(key=lambda k: (k["last_scan"] is not None, -k.get("late", 9), k["gap"]))     # never checked first, then most overdue
+    out.sort(key=lambda k: (k["last_scan"] is not None, -k["star"], -k.get("late", 9), k["gap"]))     # never checked first, then sellers, then most overdue
     return out
 
 def configured(s):
@@ -441,7 +448,7 @@ def _run(sid, kws, s, note):
 
 # ------------------------------------------------------------------ reading the data
 def latest_results(c):
-    return c.execute("""SELECT r.*, s.keyword_id, s.ts, k.keyword, k.gl, k.product_id FROM results r JOIN snapshots s ON s.id=r.snapshot_id
+    return c.execute("""SELECT r.*, s.keyword_id, s.ts, k.keyword, k.gl, k.product_id, k.star FROM results r JOIN snapshots s ON s.id=r.snapshot_id
         JOIN keywords k ON k.id=s.keyword_id WHERE s.id IN (SELECT MAX(id) FROM snapshots GROUP BY keyword_id) ORDER BY r.pos""").fetchall()
 
 def score(kind, n_kw, avg_pos, first_seen):
@@ -468,10 +475,17 @@ def sites_view():
             source=m["source"], flagged=m["flagged"], first_seen=m["first_seen"], last_seen=m["last_seen"], baseline=m["baseline"], first_scan=m["first_scan"],
             own=own, live=bool(rs), n_kw=len(best), best=min((r["pos"] for r in best.values()), default=None), avg=round(avg, 1),
             score=score(m["kind"], len(best), avg, 0 if m["baseline"] else m["first_seen"]) if best and m["kind"] in EASE and not own else 0,
-            products=sorted({r["product_id"] for r in best.values() if r["product_id"]}),
+            sellers=len({r["keyword_id"] for r in rs if r["star"]}), products=sorted({r["product_id"] for r in best.values() if r["product_id"]}),
             pages=[dict(keyword=r["keyword"], keyword_id=r["keyword_id"], gl=r["gl"], pos=r["pos"], url=r["url"], title=r["title"], mine=is_mine(r["url"], mine)) for r in rs]))
     out.sort(key=lambda x: (-x["score"], -x["n_kw"], x["site"]))
     return out
+
+def chance(rail, openings):
+    """How winnable is this keyword with a third-party page, 0 to 100. More open sites and higher spots mean Google already accepts them here."""
+    if not rail:
+        return None
+    best = min((x["pos"] for x in rail if x["kind"] in CAN_POST), default=None)
+    return min(100, 15 * min(openings, 4) + round(40 * (11 - best) / 10)) if best else 0
 
 def keywords_view():
     with db() as c:
@@ -486,6 +500,7 @@ def keywords_view():
         k["rail"] = rails.get(k["id"], [])
         k["openings"] = len({x["site"] for x in k["rail"] if x["kind"] in ("open", "likely", "submit", "community")})
         k["mine"] = min((x["pos"] for x in k["rail"] if x["kind"] == "mine"), default=None)
+        k["chance"] = chance(k["rail"], k["openings"])
     return kws
 
 def keyword_detail(kid):
@@ -599,7 +614,7 @@ def report(sc):
     view = [x for x in sites_view() if x["live"] and not x["own"] and x["kind"] != "brand"]
     by = {x["site"]: x for x in view}
     # a site is flagged once: the first time it ranks for enough keywords
-    new = [x for x in view if not x["flagged"] and x["n_kw"] >= need and x["status"] != "ignored"]
+    new = [x for x in view if not x["flagged"] and (x["n_kw"] >= need or x["sellers"]) and x["status"] != "ignored"]
     start = {x["site"] for x in new if sc.first_time}
     with db() as c:
         for x in new:
@@ -618,7 +633,7 @@ def report(sc):
         if total > n:
             parts.append(f"...and {total - n} more in the tool")
         what = f"{total} site{'s' if total > 1 else ''}"
-        title = (f"First check done. {what} rank" if sc.first_time else f"{total} new site{'s' if total > 1 else ''} ranking") + f" for {need}+ keywords"
+        title = (f"First check done. {what} rank" if sc.first_time else f"{total} new site{'s' if total > 1 else ''} ranking") + f" for {need}+ keywords" + (" or a seller" if any(x["n_kw"] < need for x in can + other) else "")
         alert("start" if sc.first_time else "new", title, "\n\n".join(parts), s)
     if sc.first_time:
         return
