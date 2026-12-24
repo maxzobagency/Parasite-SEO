@@ -156,6 +156,18 @@ def settings():
         d = {k: str(v).strip() for k, v in request.get_json(force=True).items() if k in core.DEFAULTS}
         d = {k: v for k, v in d.items() if not (k in core.SECRETS and v == "")}       # blank means keep the saved one
         d = {k: ("" if k in core.SECRETS and v == "-" else v) for k, v in d.items()}  # a single dash removes it
+        if d.get("serper_key"):
+            k = d["serper_key"] = re.sub(r"(?i)x-api-key|[\s\"':=]", "", d["serper_key"])
+            if PASSWORD and hmac.compare_digest(k.encode(), PASSWORD.encode()):
+                return err("That is this tool's password, not your Serper key. Your browser may have filled it in. Clear the box and paste the key from serper.dev")
+            try:                                                              # one real search, so a wrong key never gets saved
+                core.add_usage(1, core.cfg())
+                P.serper({"keyword": "canva coupon code", "gl": "us", "hl": "en"}, {"serper_key": k})
+            except P.FatalError as e:
+                hint = " It looks like a SerpApi key. That is a different company, choose SerpApi above for it." if re.fullmatch(r"[0-9a-f]{64}", k) else " Copy it again from the API key page on serper.dev."
+                return err(f"Serper did not accept this key (it has {len(k)} characters and ends in {k[-4:]}), so it was not saved.{hint}" if "credit" not in str(e).split(". Check")[0].lower() else "This Serper account has no searches left, so the key was not saved.")
+            except P.ProviderError as e:
+                return err(f"Could not check the key right now, so it was not saved. {e}")
         if "scan_time" in d and not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", d["scan_time"]): return err("Scan time should look like 08:10")
         for k in ("month_cap", "smtp_port", "min_kw", "pool"):
             if k in d and not (d[k].isdigit() and int(d[k]) > 0): return err({"month_cap": "Monthly search limit", "smtp_port": "SMTP port", "min_kw": "Keywords needed", "pool": "Credits you have"}[k] + " should be a number above 0")
@@ -171,7 +183,8 @@ def settings():
         core.set_cfg(d)
     s = core.cfg()
     s["pool"] = core.pool_left(s)
-    return jsonify({k: (bool(v) if k in core.SECRETS else v) for k, v in s.items()})
+    tail = s["serper_key"][-4:]
+    return jsonify({k: (bool(v) if k in core.SECRETS else v) for k, v in s.items()} | {"serper_tail": tail})
 
 @app.post("/api/test-ping")
 def test_ping():

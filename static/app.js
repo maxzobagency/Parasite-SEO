@@ -11,7 +11,7 @@ const opts=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${esc(k)}"${k==
 async function api(p,body){
   let r;try{r=await fetch('/api/'+p,body?{method:'POST',headers:{'Content-Type':'application/json','X-Scout':'1'},body:JSON.stringify(body)}:{})}catch{throw Error('The tool is not running. Start it again and reload this page.')}
   const d=await r.json().catch(()=>({error:'Something went wrong. Check the black window.'}));if(!r.ok)throw Error(d.error||'Something went wrong');return d}
-let poll,tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4200)}
+let poll,tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),Math.max(4200,m.length*90))}
 const run=fn=>async e=>{try{await fn(e)}catch(x){toast(x.message)}};
 const ago=t=>{if(!t)return'never';const m=(Date.now()/1000-t)/60;return m<1?'just now':m<60?Math.floor(m)+' min ago':m<1440?Math.floor(m/60)+' h ago':Math.floor(m/1440)+' d ago'};
 const tag=k=>`<span class="tag"><span class="sw k-${k}"></span>${KIND[k]}</span>`;
@@ -88,7 +88,7 @@ function rMine(){$('#main').innerHTML=`<h2>My pages</h2><p class="mut" style="ma
 function rPings(){$('#main').innerHTML=`<h2>Pings</h2><p class="mut" style="margin-bottom:16px">Everything the tool told you, newest first.${st.channels?'':' No channel is connected, so these stay here. <button class="link" data-tab="settings">Connect one</button>.'}</p>${data.length?data.map(a=>{const d=JSON.parse(a.delivery||'{}');return `<article class="ping"><div class="row"><h3 style="margin:0">${esc(a.title)}</h3><span class="mut sm">${ago(a.ts)}</span>${Object.entries(d).map(([k,v])=>`<span class="sm ${v==='ok'?'mut':'bad'}">${esc(k)}: ${v==='ok'?'sent':esc(v)}</span>`).join('')}</div><pre>${esc(a.body)}</pre></article>`}).join(''):'<div class="empty"><p>No pings yet. The first one comes after your first scan.</p></div>'}`}
 
 /* ---- settings */
-function rSet(){const s=data,sec=(k,l,h='')=>`<label for="s-${k}">${l} <small>${s[k]?'saved, leave blank to keep it, type - to remove it':h}</small></label><input id="s-${k}" name="${k}" type="password" autocomplete="off">`,inp=(k,l,h='',t='text')=>`<label for="s-${k}">${l} <small>${h}</small></label><input id="s-${k}" name="${k}" type="${t}" value="${esc(s[k])}">`,sl=(k,l,o)=>`<label for="s-${k}">${l}</label><select id="s-${k}" name="${k}" style="width:100%">${opts(o,s[k])}</select>`;
+function rSet(){const s=data,sec=(k,l,h='')=>`<label for="s-${k}">${l} <small>${s[k]?`saved${k==='serper_key'?', ends in '+esc(s.serper_tail):''}. Leave blank to keep it, type - to remove it`:h}</small></label><input id="s-${k}" name="${k}" type="text" class="hide" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-bwignore>`,inp=(k,l,h='',t='text')=>`<label for="s-${k}">${l} <small>${h}</small></label><input id="s-${k}" name="${k}" type="${t}" value="${esc(s[k])}">`,sl=(k,l,o)=>`<label for="s-${k}">${l}</label><select id="s-${k}" name="${k}" style="width:100%">${opts(o,s[k])}</select>`;
   $('#main').innerHTML=`<form id="sf"><div class="set">
   <section><h2>Google data</h2>${sl('provider','SERP API',{serper:'Serper, about $1 per 1,000 (2,500 free)',dfs_queue:'DataForSEO queue, about $0.60 per 1,000 (slower)',dfs_live:'DataForSEO live, about $2 per 1,000',serpapi:'SerpApi, about $25 per 1,000 (250 free a month)'})}
    <div data-for="serper">${sec('serper_key','Serper API key','from serper.dev')}</div><div data-for="dfs_queue dfs_live">${sec('dfs_login','DataForSEO login')}${sec('dfs_password','DataForSEO API password')}</div><div data-for="serpapi">${sec('serpapi_key','SerpApi key','from serpapi.com')}</div></section>
@@ -144,5 +144,5 @@ const saveSet=()=>api('settings',Object.fromEntries(new FormData($('#sf'))));
 document.addEventListener('submit',run(async e=>{e.preventDefault();
   if(e.target.id==='af'){const r=await api('keywords',addBody());$('#dlg').close();toast(`${r.added} keywords added${r.skipped?`, ${r.skipped} were already there`:''}`);await refresh();return go('keywords')}
   if(e.target.id==='mf'){await api('mypages',{urls:$('#mu').value});toast('Saved');return load()}
-  if(e.target.id==='sf'){await saveSet();toast('Settings saved');await refresh();return load()}}));
+  if(e.target.id==='sf'){toast('Saving');const nk=$('#s-serper_key').value.trim();await saveSet();toast(nk&&nk!=='-'?'Saved. Serper accepted your key':'Settings saved');await refresh();return load()}}));
 status().then(load).catch(x=>{$('#state').textContent=x.message});

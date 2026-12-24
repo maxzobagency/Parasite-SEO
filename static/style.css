@@ -50,3 +50,4 @@ main{padding-bottom:60px}
  td[data-l]::before{content:attr(data-l) ": ";color:var(--mut);font-size:13.5px}.pages li{grid-template-columns:36px 1fr}.pages li a{grid-column:2}
  .rail{grid-template-columns:repeat(10,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+.hide{-webkit-text-security:disc}
