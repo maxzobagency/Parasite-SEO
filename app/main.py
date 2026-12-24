@@ -150,7 +150,7 @@ class Shell:
                 small = u.GetSystemMetrics(0) / scale < 1500 or u.GetSystemMetrics(1) / scale < 900
             self.window = webview.create_window("Linkfolio", self.url, width=1360, height=860, min_size=(960, 600), maximized=small, hidden=hidden, text_select=True, background_color="#EFF3EC")
             self.window.events.closing += self.closing
-            webview.start(private_mode=False, storage_path=os.path.join(DATA, "window"), **({"gui": "edgechromium"} if WIN else {}))
+            webview.start(private_mode=False, storage_path=os.path.join(DATA, "window"), icon=os.path.join(HERE, "linkfolio.ico"), **({"gui": "edgechromium"} if WIN else {}))
             if self.quitting or self.tray is None: os._exit(0)
         except Exception as e:
             print("window:", type(e).__name__, e)
