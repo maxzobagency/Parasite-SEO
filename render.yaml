@@ -3,6 +3,7 @@ databases:
   - name: top10-scout-db
     plan: free
     region: singapore
+    ipAllowList: []            # only the tool can reach it, not the internet
 services:
   - type: web
     name: top10-scout
