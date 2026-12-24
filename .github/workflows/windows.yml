@@ -1,6 +1,6 @@
 name: Test the Windows app
 on: { push: { branches: [windows-test] } }
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,6 +19,9 @@ jobs:
       - run: ./build/smoke.ps1 *>&1 | Tee-Object shots.txt
         shell: pwsh
         timeout-minutes: 8
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: result, path: "shots*" }
+      - if: always()
+        shell: bash
+        run: |
+          mkdir /tmp/o && cp -r shots* /tmp/o/ && cd /tmp/o && git init -q && git checkout -qb windows-test-result && git add -A
+          git -c user.name=test -c user.email=test@users.noreply.github.com commit -qm result
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" windows-test-result

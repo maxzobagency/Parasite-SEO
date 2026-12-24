@@ -622,6 +622,9 @@ def tick(state={}):
     s = cfg()
     if s["auto"] != "1" or not configured(s) or _lock.locked() or time.time() < state.get("wait", 0):
         return None
+    with db() as c:
+        if not c.execute("SELECT 1 FROM snapshots LIMIT 1").fetchone():
+            return None                               # the very first check waits for your click
     due = due_keywords(s)
     first = [k for k in due if k["last_scan"] is None]
     room = max(0, day_pace(s) - used_today(s))

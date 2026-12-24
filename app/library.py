@@ -124,6 +124,8 @@ def today():
     for w in write:                                    # do not send you to the same site ten times in a row
         if seen[w["site"]] < 3:
             seen[w["site"]] += 1; plan.append(w)
+    picked = {w["keyword_id"] for w in plan}
+    plan += [w for w in write if w["keyword_id"] not in picked]
     join = []
     for p in progs:
         if p["view"] == "join" and not p["applied"] and not p["bans"]:
